@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Clinical Assistant & Treatment Recommender</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: hsl(243, 75%, 59%);
+            --primary-hover: hsl(243, 75%, 54%);
+            --primary-light: hsl(243, 100%, 96%);
+            --background: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --border-hover: #cbd5e1;
+            
+            --success: hsl(162, 76%, 29%);
+            --success-bg: hsl(162, 76%, 95%);
+            --success-border: hsl(162, 76%, 85%);
+            
+            --warning: hsl(38, 92%, 40%);
+            --warning-bg: hsl(38, 92%, 95%);
+            --warning-border: hsl(38, 92%, 85%);
+            
+            --danger: hsl(347, 77%, 45%);
+            --danger-bg: hsl(347, 77%, 95%);
+            --danger-border: hsl(347, 77%, 85%);
+            
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background);
+            color: var(--text-main);
+            min-height: 100vh;
+            line-height: 1.5;
+            padding: 2rem 1rem;
+        }
+
+        .layout-wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header Style */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 2.5rem;
+            background: linear-gradient(135deg, hsl(243, 75%, 65%), var(--primary));
+            padding: 2rem;
+            border-radius: 16px;
+            color: white;
+            box-shadow: var(--shadow-md);
+        }
+
+        header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        header p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+            margin-top: 0.25rem;
+        }
+
+        .header-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            backdrop-filter: blur(4px);
+        }
+
+        /* Container Layout */
+        .container {
+            display: grid;
+            grid-template-columns: 1.1fr 1.4fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Card styles */
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.2s ease;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-md);
+            border-color: var(--border-hover);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-main);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.75rem;
+        }
+
+        /* Form Control Layouts */
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.375rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 0.625rem 0.875rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            color: var(--text-main);
+            background-color: #ffffff;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        /* Toggle Switches & Checkbox list */
+        .symptom-card {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            background-color: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        .symptom-card.active {
+            border-color: var(--primary);
+            background-color: var(--primary-light);
+        }
+
+        .symptom-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .symptom-label {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        /* Custom Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: .3s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        /* Expanded fields panel */
+        .symptom-details {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+            display: none;
+        }
+
+        /* Range Slider Styling */
+        .range-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        input[type="range"] {
+            flex-grow: 1;
+            accent-color: var(--primary);
+        }
+
+        .range-val {
+            font-weight: 600;
+            font-size: 0.9rem;
+            min-width: 2.5rem;
+            text-align: right;
+            color: var(--primary);
+        }
+
+        .checkbox-pill-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .checkbox-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0.375rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+            background-color: #ffffff;
+        }
+
+        .checkbox-pill input {
+            display: none;
+        }
+
+        .checkbox-pill:hover {
+            border-color: var(--border-hover);
+            background-color: #f1f5f9;
+        }
+
+        .checkbox-pill:has(input:checked) {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Action Button */
+        button[type="submit"] {
+            width: 100%;
+            padding: 0.875rem;
+            background: linear-gradient(135deg, var(--primary), hsl(243, 75%, 53%));
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        button[type="submit"]:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+        }
+
+        button[type="submit"]:active {
+            transform: translateY(0);
+        }
+
+        /* Alerts & Triage States */
+        .alert-toast {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            border: 1px solid transparent;
+        }
+
+        .alert-toast.error {
+            background-color: var(--danger-bg);
+            color: var(--danger);
+            border-color: var(--danger-border);
+        }
+
+        .alert-toast svg {
+            flex-shrink: 0;
+            margin-top: 0.125rem;
+        }
+
+        /* Right Panel Cards */
+        .triage-card {
+            border-left: 5px solid;
+        }
+
+        .triage-card.triage-high {
+            border-left-color: var(--danger);
+            background-color: var(--danger-bg);
+        }
+
+        .triage-card.triage-medium {
+            border-left-color: var(--warning);
+            background-color: var(--warning-bg);
+        }
+
+        .triage-card.triage-low {
+            border-left-color: var(--success);
+            background-color: var(--success-bg);
+        }
+
+        .triage-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .triage-high .triage-title { color: var(--danger); }
+        .triage-medium .triage-title { color: var(--warning); }
+        .triage-low .triage-title { color: var(--success); }
+
+        .triage-desc {
+            margin-top: 0.5rem;
+            font-size: 0.95rem;
+            color: var(--text-main);
+            font-weight: 500;
+        }
+
+        .cause-badge {
+            display: inline-flex;
+            align-items: center;
+            background-color: var(--primary-light);
+            color: var(--primary);
+            padding: 0.375rem 0.875rem;
+            border-radius: 9999px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-top: 0.25rem;
+            border: 1px solid hsl(243, 100%, 90%);
+        }
+
+        /* Recommendations & Progress bars */
+        .rec-item {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            background-color: #ffffff;
+        }
+
+        .rec-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .rec-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .rec-name {
+            font-weight: 600;
+            font-size: 1.05rem;
+            color: var(--text-main);
+        }
+
+        .confidence-val {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            background-color: #f1f5f9;
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+        }
+
+        .progress-track {
+            height: 6px;
+            width: 100%;
+            background-color: #f1f5f9;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .progress-bar {
+            height: 100%;
+            border-radius: 3px;
+            background: linear-gradient(90deg, var(--primary), hsl(243, 75%, 65%));
+            width: 0%;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .drug-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .drug-tag {
+            font-size: 0.8rem;
+            font-weight: 600;
+            background-color: #f8fafc;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.25rem 0.625rem;
+            border-radius: 6px;
+            text-transform: capitalize;
+        }
+
+        .reasoning-list {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .reasoning-list li {
+            position: relative;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            padding-left: 1.25rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .reasoning-list li::before {
+            content: "•";
+            position: absolute;
+            left: 0.25rem;
+            top: 0;
+            color: var(--primary);
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        /* Empty State */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4rem 2rem;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .empty-state svg {
+            color: #cbd5e1;
+            margin-bottom: 1rem;
+        }
+
+        .empty-state p {
+            max-width: 280px;
+            font-size: 0.95rem;
+        }
+
+        /* Chatbot Panel styling */
+        .chat-msg {
+            padding: 0.625rem 0.875rem;
+            border-radius: 12px;
+            font-size: 0.875rem;
+            max-width: 85%;
+            line-height: 1.4;
+        }
+        
+        .chat-msg.user {
+            background-color: #f1f5f9;
+            color: var(--text-main);
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+            border: 1px solid var(--border);
+        }
+        
+        .chat-msg.assistant {
+            background-color: var(--primary-light);
+            color: var(--text-main);
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+            border: 1px solid hsl(243, 100%, 90%);
+        }
+        
+        .chat-msg p {
+            margin-bottom: 0.5rem;
+        }
+        .chat-msg p:last-child {
+            margin-bottom: 0;
+        }
+        
+        .chat-msg ul, .chat-msg ol {
+            padding-left: 1.25rem;
+            margin-top: 0.25rem;
+            margin-bottom: 0.25rem;
+        }
+        
+        .typing-bubble {
+            background-color: #f8fafc;
+            border: 1px solid var(--border);
+            align-self: flex-start;
+            padding: 0.5rem 0.875rem;
+            border-radius: 12px;
+            border-bottom-left-radius: 2px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--text-muted);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+
+        /* 🏷️ Clickable Drug Tags & Info Icon */
+        .drug-tag {
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            user-select: none;
+        }
+        .drug-tag:hover {
+            background-color: var(--primary-light);
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-sm);
+        }
+        .drug-tag::after {
+            content: "ℹ️";
+            font-size: 0.75rem;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+        .drug-tag:hover::after {
+            opacity: 1;
+        }
+
+        /* 🎤 Voice recording micro-animation */
+        .pulse-recording {
+            animation: micPulse 1.2s infinite ease-in-out;
+        }
+        @keyframes micPulse {
+            0% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(239, 68, 68, 0.4)); }
+            50% { transform: scale(1.2); filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.7)); }
+            100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(239, 68, 68, 0.4)); }
+        }
+
+        /* 🗂️ Modal and tab specific styling */
+        .modal-tab {
+            transition: all 0.2s ease;
+        }
+        .modal-tab:hover {
+            color: var(--primary) !important;
+            background-color: #f1f5f9 !important;
+        }
+    </style>
+</head>
+<body>
+
+<div class="layout-wrapper">
+    <header>
+        <div>
+            <h1>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                AI Clinical Assistant
+            </h1>
+            <p>Interactive triage & pharmacological treatment recommendation engine</p>
+        </div>
+        <div class="header-badge">
+            Expert System v1.1
+        </div>
+    </header>
+
+    {% if error %}
+    <div class="alert-toast error">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <div class="container">
+        <!-- LEFT: PATIENT ASSESSMENT FORM -->
+        <div class="card">
+            <h2 class="card-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                Patient Demographics
+            </h2>
+            
+            <form method="POST" id="intake-form" onsubmit="return validateForm()">
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="age">Age</label>
+                        <input type="number" id="age" name="age" min="1" max="120" value="30" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="gender">Sex</label>
+                        <select id="gender" name="gender" onchange="toggleGenderFields()">
+                            <option value="M">Male</option>
+                            <option value="F">Female</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 2rem;">
+                    <label for="duration_total_days">Total Symptom Duration</label>
+                    <div class="range-container">
+                        <input type="range" id="duration_total_days" name="duration_total_days" min="1" max="30" value="3" oninput="updateRangeLabel(this)">
+                        <span class="range-val" id="duration_total_days_val">3 days</span>
+                    </div>
+                </div>
+
+                <h2 class="card-title" style="margin-top: 1.5rem; margin-bottom: 1rem;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    Clinical Symptoms
+                </h2>
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: -0.5rem; margin-bottom: 1.25rem;">Select all active symptoms to reveal further clinical specifiers.</p>
+
+                <!-- RUNNY NOSE -->
+                <div class="symptom-card" id="card_runny_nose">
+                    <div class="symptom-header" onclick="clickToggle('runny_nose')">
+                        <span class="symptom-label">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-4.3-7-11-7-11S5 10.7 5 15a7 7 0 0 0 7 7z"/></svg>
+                            Runny Nose
+                        </span>
+                        <label class="switch" onclick="event.stopPropagation();">
+                            <input type="checkbox" id="runny_nose" name="runny_nose" value="1" onchange="toggleFields('runny_nose')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="symptom-details" id="runny_nose_fields">
+                        <div class="form-group">
+                            <label for="runny_nose_type">Nasal Discharge</label>
+                            <select id="runny_nose_type" name="runny_nose_type">
+                                <option value="clear">Clear / Watery</option>
+                                <option value="thick">Thick / Colored</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Associated Allergy Symptoms</label>
+                            <div class="checkbox-pill-group">
+                                <label class="checkbox-pill">
+                                    <input type="checkbox" name="sneezing" value="1"> Sneezing
+                                </label>
+                                <label class="checkbox-pill">
+                                    <input type="checkbox" name="itching" value="1"> Itching
+                                </label>
+                                <label class="checkbox-pill">
+                                    <input type="checkbox" name="nasal_congestion" value="1"> Congestion
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COUGH -->
+                <div class="symptom-card" id="card_cough">
+                    <div class="symptom-header" onclick="clickToggle('cough')">
+                        <span class="symptom-label">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                            Cough
+                        </span>
+                        <label class="switch" onclick="event.stopPropagation();">
+                            <input type="checkbox" id="cough" name="cough" value="1" onchange="toggleFields('cough')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="symptom-details" id="cough_fields">
+                        <div class="form-group">
+                            <label for="cough_type">Cough Quality</label>
+                            <select id="cough_type" name="cough_type">
+                                <option value="dry">Dry / Tickling</option>
+                                <option value="productive">Productive / Wet</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="cough_duration_days">Cough Duration</label>
+                            <div class="range-container">
+                                <input type="range" id="cough_duration_days" name="cough_duration_days" min="1" max="30" value="2" oninput="updateRangeLabel(this)">
+                                <span class="range-val" id="cough_duration_days_val">2 days</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FEVER -->
+                <div class="symptom-card" id="card_fever">
+                    <div class="symptom-header" onclick="clickToggle('fever')">
+                        <span class="symptom-label">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                            Fever
+                        </span>
+                        <label class="switch" onclick="event.stopPropagation();">
+                            <input type="checkbox" id="fever" name="fever" value="1" onchange="toggleFields('fever')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="symptom-details" id="fever_fields">
+                        <div class="form-group">
+                            <label for="temperature_c">Measured Temperature (°C)</label>
+                            <div class="range-container">
+                                <input type="range" id="temperature_c" name="temperature_c" min="36.0" max="41.5" step="0.1" value="38.0" oninput="updateRangeLabelTemp(this)">
+                                <span class="range-val" id="temperature_c_val">38.0°C</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HEADACHE -->
+                <div class="symptom-card" id="card_headache">
+                    <div class="symptom-header" onclick="clickToggle('headache')">
+                        <span class="symptom-label">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+                            Headache
+                        </span>
+                        <label class="switch" onclick="event.stopPropagation();">
+                            <input type="checkbox" id="headache" name="headache" value="1" onchange="toggleFields('headache')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="symptom-details" id="headache_fields">
+                        <div class="form-group">
+                            <label for="headache_severity">Headache Severity (1-10)</label>
+                            <div class="range-container">
+                                <input type="range" id="headache_severity" name="headache_severity" min="1" max="10" value="4" oninput="updateRangeLabelSeverity(this)">
+                                <span class="range-val" id="headache_severity_val">4 (Mod)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STOMACH PAIN -->
+                <div class="symptom-card" id="card_stomach_pain">
+                    <div class="symptom-header" onclick="clickToggle('stomach_pain')">
+                        <span class="symptom-label">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                            Stomach Pain
+                        </span>
+                        <label class="switch" onclick="event.stopPropagation();">
+                            <input type="checkbox" id="stomach_pain" name="stomach_pain" value="1" onchange="toggleFields('stomach_pain')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="symptom-details" id="stomach_pain_fields">
+                        <div class="form-group">
+                            <label for="pain_type">Pain Description</label>
+                            <select id="pain_type" name="pain_type">
+                                <option value="sharp">Sharp / Stab</option>
+                                <option value="cramp">Spasms / Cramping</option>
+                                <option value="burning">Burning / Acid</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Dynamic female-specific fields -->
+                        <div id="female_stomach_options" style="display:none; margin-top: 1rem; border-top: 1px dashed var(--border); padding-top: 0.75rem;">
+                            <label style="color: var(--text-muted); font-size: 0.8rem; display: block; margin-bottom: 0.5rem;">Gynecological Specifiers</label>
+                            <div class="checkbox-pill-group">
+                                <label class="checkbox-pill">
+                                    <input type="checkbox" id="menstruation" name="menstruation" value="1" onchange="toggleCycleRelation()"> Menstruating
+                                </label>
+                                <label class="checkbox-pill" id="cycle_relation_pill" style="opacity: 0.5; cursor: not-allowed;">
+                                    <input type="checkbox" id="pain_related_to_cycle" name="pain_related_to_cycle" value="1" disabled> Cycle-Related Pain
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" style="margin-top: 1.5rem;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    Run Diagnostics
+                </button>
+            </form>
+        </div>
+
+        <!-- RIGHT: RESULTS PANEL -->
+        <div class="right-panel">
+            {% if submitted %}
+                
+                <!-- TRIAGE CARD -->
+                <div class="card triage-card {% if triage == 'high' %}triage-high{% elif triage == 'medium' %}triage-medium{% else %}triage-low{% endif %}" style="margin-bottom: 1.5rem;">
+                    <div class="triage-title">
+                        {% if triage == 'high' %}
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            High Risk Assessment
+                        {% elif triage == 'medium' %}
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            Moderate Risk Assessment
+                        {% else %}
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            Routine Self-Care Case
+                        {% endif %}
+                    </div>
+                    
+                    <div class="triage-desc">
+                        {% if triage == 'high' %}
+                            🚨 Urgent Notice: Patient indicators suggest a high-risk profile. Seek professional medical evaluation immediately.
+                        {% elif triage == 'medium' %}
+                            ⚠️ Notice: Symptoms are moderate. Consider consulting a physician or pharmacist for targeted medication support.
+                        {% else %}
+                            ✅ Notice: Symptoms suggest a standard mild clinical presentation. Self-care, rest, and fluid intake are recommended.
+                        {% endif %}
+                    </div>
+
+                    {% if red_flags %}
+                        <div style="margin-top: 1rem; border-top: 1px dashed rgba(0,0,0,0.1); padding-top: 0.75rem;">
+                            <span style="font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 0.25rem;">Red Flag Alerts:</span>
+                            <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                                {% for flag in red_flags %}
+                                    <span style="background-color: var(--danger); color: white; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600;">{{ flag }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- CLINICAL IMPRESSION -->
+                <div class="card" style="margin-bottom: 1.5rem;">
+                    <h2 class="card-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                        Clinical Impression
+                    </h2>
+                    <div style="font-size: 0.95rem; color: var(--text-muted);">
+                        Based on the primary clinical presentation:
+                    </div>
+                    <div>
+                        <span class="cause-badge">{{ cause }}</span>
+                    </div>
+                </div>
+
+                <!-- TREATMENT SUGGESTIONS -->
+                <div class="card">
+                    <h2 class="card-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                        Indicated Therapies & Confidence
+                    </h2>
+
+                    {% if result %}
+                        {% for r in result %}
+                            <div class="rec-item">
+                                <div class="rec-header">
+                                    <span class="rec-name">{{ r.treatment }}</span>
+                                    <span class="confidence-val">Match Conf: {{ (r.confidence * 100) | round(1) }}%</span>
+                                </div>
+                                
+                                <div class="progress-track">
+                                    <div class="progress-bar" data-width="{{ r.confidence * 100 }}%"></div>
+                                </div>
+
+                                {% if r.drugs %}
+                                    <div class="drug-tags">
+                                        {% for drug in r.drugs %}
+                                            <span class="drug-tag" onclick="showDrugInfo('{{ drug }}')">{{ drug }}</span>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+
+                                {% if r.explanation %}
+                                    <ul class="reasoning-list">
+                                        {% for exp in r.explanation %}
+                                            <li>{{ exp }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <span style="font-size: 0.85rem; color: var(--text-muted); font-style: italic;">No specific explanation rule triggered.</span>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state">
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            <p>No suitable pharmacological treatment models exceed the minimum confidence threshold for these symptoms.</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- CLINICAL CHAT ASSISTANT -->
+                <div class="card" style="margin-top: 1.5rem;" id="chat-card">
+                    <h2 class="card-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        Clinical Chat Assistant
+                    </h2>
+                    
+                    <div id="chat-thread" style="max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); margin-bottom: 0.75rem;">
+                        <div class="chat-msg assistant">
+                            🤖 <b>Assistant:</b> Ask me any follow-up questions about your diagnostic recommendations, medication safety, or self-care advice!
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 0.5rem; align-items: center; width: 100%;">
+                        <div style="position: relative; flex-grow: 1; display: flex; align-items: center;">
+                            <input type="text" id="chat-input" placeholder="Type your follow-up question..." style="flex-grow: 1; padding: 0.625rem 2.5rem 0.625rem 0.875rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; width: 100%;" onkeydown="handleChatKey(event)">
+                            <button id="mic-btn" onclick="toggleDictation()" style="position: absolute; right: 0.5rem; background: none; border: none; padding: 0.25rem; cursor: pointer; color: var(--text-muted); display: flex; align-items: center; justify-content: center; width: auto; box-shadow: none;" title="Dictate question">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="mic-icon"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                            </button>
+                        </div>
+                        <button onclick="sendChatMessage()" id="chat-send-btn" style="width: auto; padding: 0.625rem 1.25rem; margin-top: 0; box-shadow: none;">Send</button>
+                    </div>
+                </div>
+
+            {% else %}
+                <!-- EMPTY STATE (NO SUBMISSION) -->
+                <div class="card" style="min-height: 400px; display: flex; align-items: center; justify-content: center;">
+                    <div class="empty-state">
+                        <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                        <h3 style="color: var(--text-main); font-size: 1.2rem; font-weight: 600; margin-bottom: 0.5rem;">Diagnostic Panel Ready</h3>
+                        <p>Please enter patient demographics and toggle clinical symptoms in the intake panel to run the evaluation.</p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- DRUG SAFETY DETAILS MODAL -->
+<div id="drug-modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); align-items: center; justify-content: center; transition: all 0.3s ease;">
+    <div style="background-color: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; width: 90%; max-width: 600px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-lg); animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);">
+        <!-- Modal Header -->
+        <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; background: linear-gradient(135deg, hsl(243, 75%, 98%), #ffffff);">
+            <div>
+                <h3 id="modal-brand-name" style="font-size: 1.25rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    <span id="modal-title-text">Drug Details</span>
+                </h3>
+                <p id="modal-generic-name" style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Active Substance</p>
+            </div>
+            <button onclick="closeDrugModal()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0.25rem; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; width: auto; box-shadow: none;" onmouseover="this.style.backgroundColor='#f1f5f9'" onmouseout="this.style.backgroundColor='transparent'">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        
+        <!-- Modal Content Tabs -->
+        <div style="display: flex; background-color: #f8fafc; border-bottom: 1px solid var(--border); padding: 0 1rem;">
+            <button class="modal-tab active" onclick="switchModalTab('indications')" style="background: none; border: none; padding: 0.75rem 1rem; font-size: 0.85rem; font-weight: 600; color: var(--primary); border-bottom: 2px solid var(--primary); cursor: pointer; outline: none; width: auto; box-shadow: none;">Usage</button>
+            <button class="modal-tab" onclick="switchModalTab('dosage')" style="background: none; border: none; padding: 0.75rem 1rem; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); border-bottom: 2px solid transparent; cursor: pointer; outline: none; width: auto; box-shadow: none;">Dosage</button>
+            <button class="modal-tab" onclick="switchModalTab('warnings')" style="background: none; border: none; padding: 0.75rem 1rem; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); border-bottom: 2px solid transparent; cursor: pointer; outline: none; width: auto; box-shadow: none;">Warnings</button>
+            <button class="modal-tab" onclick="switchModalTab('ingredients')" style="background: none; border: none; padding: 0.75rem 1rem; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); border-bottom: 2px solid transparent; cursor: pointer; outline: none; width: auto; box-shadow: none;">Ingredients</button>
+        </div>
+        
+        <!-- Modal Scrollable Body -->
+        <div id="modal-body" style="padding: 1.5rem; overflow-y: auto; flex-grow: 1; font-size: 0.9rem; line-height: 1.6; color: var(--text-main);">
+            <!-- Loading State -->
+            <div id="modal-loading" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 0; color: var(--text-muted); gap: 1rem;">
+                <div class="typing-bubble" style="background: none; border: none; padding: 0;"><span class="typing-dot" style="background-color: var(--primary); width: 10px; height: 10px;"></span><span class="typing-dot" style="background-color: var(--primary); width: 10px; height: 10px;"></span><span class="typing-dot" style="background-color: var(--primary); width: 10px; height: 10px;"></span></div>
+                <span>Retrieving official FDA labels...</span>
+            </div>
+            
+            <!-- Tab Contents -->
+            <div id="tab-indications" class="tab-content" style="display: none;">
+                <h4 style="font-weight:700; margin-bottom:0.5rem; color:var(--text-main);">Indications & Usage</h4>
+                <p id="info-indications" style="white-space: pre-wrap;"></p>
+            </div>
+            <div id="tab-dosage" class="tab-content" style="display: none;">
+                <h4 style="font-weight:700; margin-bottom:0.5rem; color:var(--text-main);">Dosage & Administration</h4>
+                <p id="info-dosage" style="white-space: pre-wrap;"></p>
+            </div>
+            <div id="tab-warnings" class="tab-content" style="display: none;">
+                <h4 style="font-weight:700; margin-bottom:0.5rem; color: var(--danger);">Warnings & Precautions</h4>
+                <p id="info-warnings" style="white-space: pre-wrap;"></p>
+            </div>
+            <div id="tab-ingredients" class="tab-content" style="display: none;">
+                <div style="margin-bottom: 1.25rem;">
+                    <h4 style="font-weight:700; margin-bottom:0.25rem; color:var(--text-main);">Active Ingredients</h4>
+                    <p id="info-active" style="white-space: pre-wrap;"></p>
+                </div>
+                <div>
+                    <h4 style="font-weight:700; margin-bottom:0.25rem; color:var(--text-main);">Inactive Ingredients</h4>
+                    <p id="info-inactive" style="white-space: pre-wrap;"></p>
+                </div>
+            </div>
+            
+            <!-- Error State -->
+            <div id="modal-error" style="display: none; background-color: var(--danger-bg); border: 1px solid var(--danger-border); border-radius: 8px; padding: 1rem; color: var(--danger); font-size: 0.85rem; align-items: flex-start; gap: 0.75rem;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top: 0.125rem;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span id="info-error-msg">Error loading drug labels.</span>
+            </div>
+        </div>
+        
+        <!-- Modal Footer -->
+        <div style="padding: 1rem 1.5rem; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; background-color: #f8fafc;">
+            <button onclick="closeDrugModal()" style="width: auto; padding: 0.5rem 1.25rem; margin-top: 0; background: #ffffff; border: 1px solid var(--border); color: var(--text-main); font-weight: 500; font-size: 0.85rem; border-radius: 8px; cursor: pointer; box-shadow: none;" onmouseover="this.style.borderColor='var(--border-hover)'" onmouseout="this.style.borderColor='var(--border)'">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Serialized clinical case data for LLM context
+    const patientCase = {{ data|tojson|safe if data else 'null' }};
+    const diagnosticResult = {{ result|tojson|safe if result else 'null' }};
+    let chatHistory = [];
+    let activeDrugData = null;
+
+    // Switch drug safety modal tabs
+    function switchModalTab(tabName) {
+        const tabs = document.querySelectorAll(".modal-tab");
+        tabs.forEach(tab => {
+            if (tab.getAttribute("onclick").includes(tabName)) {
+                tab.classList.add("active");
+                tab.style.color = "var(--primary)";
+                tab.style.borderBottomColor = "var(--primary)";
+            } else {
+                tab.classList.remove("active");
+                tab.style.color = "var(--text-muted)";
+                tab.style.borderBottomColor = "transparent";
+            }
+        });
+
+        const contents = document.querySelectorAll(".tab-content");
+        contents.forEach(content => content.style.display = "none");
+
+        const target = document.getElementById("tab-" + tabName);
+        if (target) {
+            target.style.display = "block";
+        }
+    }
+
+    // Retrieve and show drug details
+    async function showDrugInfo(drugName) {
+        const modal = document.getElementById("drug-modal");
+        modal.style.display = "flex";
+        
+        document.getElementById("modal-loading").style.display = "flex";
+        document.getElementById("modal-error").style.display = "none";
+        
+        const contents = document.querySelectorAll(".tab-content");
+        contents.forEach(content => content.style.display = "none");
+        
+        document.getElementById("modal-title-text").textContent = "Loading...";
+        document.getElementById("modal-generic-name").textContent = drugName.replace("_", " ").toUpperCase();
+
+        try {
+            const response = await fetch(`/drug-info?name=${encodeURIComponent(drugName)}`);
+            if (!response.ok) {
+                const errData = await response.json();
+                throw new Error(errData.error || "Failed to fetch drug safety details");
+            }
+            
+            const data = await response.json();
+            activeDrugData = data;
+            
+            document.getElementById("modal-title-text").textContent = data.brand_name;
+            document.getElementById("modal-generic-name").textContent = data.generic_name;
+            
+            document.getElementById("info-indications").textContent = data.indications_and_usage;
+            document.getElementById("info-dosage").textContent = data.dosage_and_administration;
+            document.getElementById("info-warnings").textContent = data.warnings;
+            document.getElementById("info-active").textContent = data.active_ingredient;
+            document.getElementById("info-inactive").textContent = data.inactive_ingredient;
+            
+            document.getElementById("modal-loading").style.display = "none";
+            switchModalTab("indications");
+            
+        } catch (error) {
+            document.getElementById("modal-loading").style.display = "none";
+            document.getElementById("modal-error").style.display = "flex";
+            document.getElementById("info-error-msg").textContent = error.message;
+            document.getElementById("modal-title-text").textContent = "Information Unavailable";
+        }
+    }
+
+    // Close modal
+    function closeDrugModal() {
+        document.getElementById("drug-modal").style.display = "none";
+        activeDrugData = null;
+    }
+
+    // Voice Dictation (Speech-to-Text) using Web Speech API
+    let recognition = null;
+    let isListening = false;
+
+    function initSpeechRecognition() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            console.warn("Speech recognition is not supported in this browser.");
+            return null;
+        }
+        
+        const rec = new SpeechRecognition();
+        rec.continuous = false;
+        rec.interimResults = false;
+        rec.lang = 'en-US';
+
+        rec.onstart = () => {
+            isListening = true;
+            const micBtn = document.getElementById("mic-btn");
+            if (micBtn) {
+                micBtn.style.color = "var(--danger)";
+                micBtn.classList.add("pulse-recording");
+            }
+            const chatInput = document.getElementById("chat-input");
+            if (chatInput) {
+                chatInput.placeholder = "Listening... Speak now...";
+            }
+        };
+
+        rec.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            const chatInput = document.getElementById("chat-input");
+            if (chatInput) {
+                chatInput.value = (chatInput.value + " " + transcript).trim();
+            }
+        };
+
+        rec.onerror = (event) => {
+            console.error("Speech recognition error:", event.error);
+            stopDictation();
+        };
+
+        rec.onend = () => {
+            stopDictation();
+        };
+
+        return rec;
+    }
+
+    function toggleDictation() {
+        if (!recognition) {
+            recognition = initSpeechRecognition();
+        }
+        
+        if (!recognition) {
+            alert("Speech recognition is not supported in this browser. Please try Chrome or Edge.");
+            return;
+        }
+
+        if (isListening) {
+            recognition.stop();
+        } else {
+            try {
+                recognition.start();
+            } catch (e) {
+                console.error("Error starting speech recognition:", e);
+            }
+        }
+    }
+
+    function stopDictation() {
+        isListening = false;
+        const micBtn = document.getElementById("mic-btn");
+        if (micBtn) {
+            micBtn.style.color = "var(--text-muted)";
+            micBtn.classList.remove("pulse-recording");
+        }
+        const chatInput = document.getElementById("chat-input");
+        if (chatInput) {
+            chatInput.placeholder = "Type your follow-up question...";
+        }
+    }
+
+    // Helper to format basic markdown from LLM
+    function formatMarkdown(text) {
+        let html = text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+        
+        // Bold formatting
+        html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+        
+        // Headers formatting
+        html = html.replace(/### (.*?)\n/g, "<h5 style='font-size:0.9rem;font-weight:700;margin-top:0.5rem;margin-bottom:0.25rem;'>$1</h5>");
+        html = html.replace(/## (.*?)\n/g, "<h4 style='font-size:0.95rem;font-weight:700;margin-top:0.75rem;margin-bottom:0.25rem;'>$1</h4>");
+        
+        // List items formatting
+        let lines = html.split("\n");
+        let inList = false;
+        for (let i = 0; i < lines.length; i++) {
+            let line = lines[i].trim();
+            if (line.startsWith("* ") || line.startsWith("- ")) {
+                let content = line.substring(2);
+                if (!inList) {
+                    lines[i] = "<ul style='margin-left:1.25rem; margin-bottom:0.5rem;'><li>" + content + "</li>";
+                    inList = true;
+                } else {
+                    lines[i] = "<li>" + content + "</li>";
+                }
+            } else {
+                if (inList) {
+                    lines[i-1] += "</ul>";
+                    inList = false;
+                }
+                if (line.length > 0 && !line.startsWith("<h")) {
+                    lines[i] = "<p style='margin-bottom:0.5rem;'>" + line + "</p>";
+                }
+            }
+        }
+        if (inList) {
+            lines[lines.length-1] += "</ul>";
+        }
+        
+        return lines.join("\n").replace(/\n\n/g, "<br>");
+    }
+
+    // Handle Enter key in chat input
+    function handleChatKey(event) {
+        if (event.key === "Enter") {
+            sendChatMessage();
+        }
+    }
+
+    // Send chat message to flask backend
+    async function sendChatMessage() {
+        const input = document.getElementById("chat-input");
+        const message = input.value.trim();
+        if (!message) return;
+
+        input.value = "";
+        input.disabled = true;
+        document.getElementById("chat-send-btn").disabled = true;
+
+        const thread = document.getElementById("chat-thread");
+        
+        // Append user message
+        const userDiv = document.createElement("div");
+        userDiv.className = "chat-msg user";
+        userDiv.textContent = message;
+        thread.appendChild(userDiv);
+        thread.scrollTop = thread.scrollHeight;
+
+        // Append typing indicator
+        const typingDiv = document.createElement("div");
+        typingDiv.className = "typing-bubble";
+        typingDiv.id = "chat-typing-indicator";
+        typingDiv.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+        thread.appendChild(typingDiv);
+        thread.scrollTop = thread.scrollHeight;
+
+        try {
+            const response = await fetch("/chat", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    message: message,
+                    case: patientCase,
+                    result: diagnosticResult,
+                    history: chatHistory
+                })
+            });
+
+            // Remove typing indicator
+            const indicator = document.getElementById("chat-typing-indicator");
+            if (indicator) indicator.remove();
+
+            if (!response.ok) {
+                throw new Error("Chat request failed");
+            }
+
+            const data = await response.json();
+            
+            // Append assistant message
+            const assistantDiv = document.createElement("div");
+            assistantDiv.className = "chat-msg assistant";
+            assistantDiv.innerHTML = formatMarkdown(data.response);
+            thread.appendChild(assistantDiv);
+            thread.scrollTop = thread.scrollHeight;
+
+            // Save history
+            chatHistory.push({ role: "user", content: message });
+            chatHistory.push({ role: "assistant", content: data.response });
+
+        } catch (error) {
+            const indicator = document.getElementById("chat-typing-indicator");
+            if (indicator) indicator.remove();
+
+            const errorDiv = document.createElement("div");
+            errorDiv.className = "chat-msg assistant";
+            errorDiv.style.backgroundColor = "var(--danger-bg)";
+            errorDiv.style.borderColor = "var(--danger-border)";
+            errorDiv.style.color = "var(--danger)";
+            errorDiv.textContent = "⚠️ Error connecting to chatbot. Please try again later.";
+            thread.appendChild(errorDiv);
+            thread.scrollTop = thread.scrollHeight;
+        } finally {
+            input.disabled = false;
+            document.getElementById("chat-send-btn").disabled = false;
+            input.focus();
+        }
+    }
+
+    // Initialize ranges labels
+    document.addEventListener("DOMContentLoaded", () => {
+        // Trigger animations for progress bars on load
+        setTimeout(() => {
+            const bars = document.querySelectorAll(".progress-bar");
+            bars.forEach(bar => {
+                const target = bar.getAttribute("data-width");
+                bar.style.width = target;
+            });
+        }, 100);
+
+        // Sync forms toggle states based on backend postback/checkbox state (if templates sets them checked)
+        const symptomIds = ["cough", "runny_nose", "fever", "headache", "stomach_pain"];
+        symptomIds.forEach(id => {
+            const cb = document.getElementById(id);
+            if (cb && cb.checked) {
+                toggleFields(id);
+            }
+        });
+        
+        toggleGenderFields();
+    });
+
+    // Toggle symptom fields visibility and highlights
+    function toggleFields(id) {
+        const el = document.getElementById(id + "_fields");
+        const cb = document.getElementById(id);
+        const card = document.getElementById("card_" + id);
+        
+        if (cb.checked) {
+            el.style.display = "block";
+            card.classList.add("active");
+        } else {
+            el.style.display = "none";
+            card.classList.remove("active");
+        }
+    }
+
+    // Allows clicking the header label to check the checkbox
+    function clickToggle(id) {
+        const cb = document.getElementById(id);
+        cb.checked = !cb.checked;
+        toggleFields(id);
+    }
+
+    // Update range numeric labels
+    function updateRangeLabel(slider) {
+        const label = document.getElementById(slider.id + "_val");
+        if (label) {
+            label.textContent = slider.value + " day" + (slider.value > 1 ? "s" : "");
+        }
+    }
+
+    function updateRangeLabelTemp(slider) {
+        const label = document.getElementById(slider.id + "_val");
+        if (label) {
+            label.textContent = parseFloat(slider.value).toFixed(1) + "°C";
+        }
+    }
+
+    function updateRangeLabelSeverity(slider) {
+        const label = document.getElementById(slider.id + "_val");
+        if (label) {
+            let cat = "Mild";
+            if (slider.value >= 8) cat = "Sev";
+            else if (slider.value >= 4) cat = "Mod";
+            label.textContent = slider.value + " (" + cat + ")";
+        }
+    }
+
+    // Toggle gynecological fields depending on Sex field
+    function toggleGenderFields() {
+        const gender = document.getElementById("gender").value;
+        const femaleSection = document.getElementById("female_stomach_options");
+        
+        if (gender === "F") {
+            femaleSection.style.display = "block";
+        } else {
+            femaleSection.style.display = "none";
+            // Uncheck values on hide
+            const menstruation = document.getElementById("menstruation");
+            const cyclePain = document.getElementById("pain_related_to_cycle");
+            if (menstruation) menstruation.checked = false;
+            if (cyclePain) {
+                cyclePain.checked = false;
+                cyclePain.disabled = true;
+            }
+            toggleCycleRelation();
+        }
+    }
+
+    // Toggle cycle relation checkbox status
+    function toggleCycleRelation() {
+        const menstruation = document.getElementById("menstruation");
+        const cyclePain = document.getElementById("pain_related_to_cycle");
+        const pill = document.getElementById("cycle_relation_pill");
+        
+        if (menstruation && menstruation.checked) {
+            cyclePain.disabled = false;
+            pill.style.opacity = "1";
+            pill.style.cursor = "pointer";
+        } else {
+            cyclePain.checked = false;
+            cyclePain.disabled = true;
+            pill.style.opacity = "0.5";
+            pill.style.cursor = "not-allowed";
+        }
+    }
+
+    // Form validation check
+    function validateForm() {
+        const symptoms = ["cough", "runny_nose", "fever", "headache", "stomach_pain"];
+        const selected = symptoms.some(id => {
+            const cb = document.getElementById(id);
+            return cb && cb.checked;
+        });
+
+        if (!selected) {
+            alert("Assessments require selecting at least one primary symptom.");
+            return false;
+        }
+        return true;
+    }
+</script>
+
+</body>
+</html>
